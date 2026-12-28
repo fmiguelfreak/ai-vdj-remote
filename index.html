@@ -43,6 +43,8 @@ button[disabled]{opacity:.45}
 .hint{color:var(--mu);font-size:13px}
 .item{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .item .t{font-weight:800}.item .a{color:var(--mu);font-size:13px}
+.ph{display:flex;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:14px}.ph.cur{border-color:var(--cy);color:var(--cy);font-weight:800}.ph.done{opacity:.45}
+.sty button{flex:1;min-width:0;padding:8px 4px;font-size:13px}
 .tag{display:inline-block;font-size:11px;border:1px solid var(--mg);color:var(--mg);border-radius:999px;padding:1px 7px;margin-right:4px}
 input[type=range]{width:100%;accent-color:var(--cy);height:36px}
 .vol{display:flex;align-items:center;gap:10px}.vol b{min-width:44px;text-align:right}
@@ -60,7 +62,20 @@ nav button .n{position:absolute;top:6px;right:22%;background:var(--mg);color:#ff
 <header><div class="dot" id="dot"></div><h1>🎛️ AI-VDJ REMOTE</h1><button class="small" id="bPause">⏸ Pausa</button><button class="small pri" id="bAll">⚡ Ligar Tudo</button></header>
 <main>
   <section class="pane on" data-p="festa">
-    <div class="card np"><h2>A tocar <small id="live"></small></h2><div class="t" id="npT">—</div><div class="a" id="npA"></div><div class="w" id="npW"></div></div>
+    <div class="card np"><h2>A tocar <small id="live"></small></h2><div class="t" id="npT">—</div><div class="a" id="npA"></div><div class="w" id="npW"></div>
+      <div id="nowBox" hidden style="margin-top:10px">
+        <div class="hint" id="nowM"></div>
+        <div class="row" style="margin-top:8px"><button class="small" id="bRet" style="background:#5a1420;border-color:#c0392b">🗑️ Tirar da lista</button><button class="small ghost" data-c="skip" data-l="⏭ A passar">⏭ Passar</button></div>
+        <div class="row sty" id="nowSty" style="margin-top:8px"></div>
+      </div>
+      <div class="row" id="unretBox" hidden style="margin-top:8px"><button class="small ghost" data-c="unretire" id="bUnret">↩ Repor</button></div>
+    </div>
+    <div class="card" id="plCard"><h2>🎚️ Plano da pista <small id="plSt"></small></h2>
+      <div id="plPh" style="display:flex;flex-direction:column;gap:4px"></div>
+      <div class="bar"><i id="plBar"></i></div>
+      <div class="row" style="margin-top:8px"><button class="pri small" data-c="plGo" id="bPlGo">▶ Começar</button><button class="small" data-c="plNext">⏭ Fase seguinte</button><button class="ghost small" data-c="plStop">⏹ Parar</button></div>
+      <div class="hint" id="plCounts" style="margin-top:6px"></div>
+    </div>
     <div class="card" id="djCard"><h2>djay <small id="djSt"></small></h2>
       <div class="decks"><div class="deck" id="dA"><b>DECK A</b><div class="t">—</div><div class="m"></div><div class="bar"><i></i></div></div><div class="deck" id="dB"><b>DECK B</b><div class="t">—</div><div class="m"></div><div class="bar"><i></i></div></div></div>
       <div class="row"><button class="pri" data-c="djGo">▶ Começar</button><button data-c="djMix">⏭ Misturar já</button><button class="ghost" data-c="djStop">⏹ Parar</button></div>
@@ -132,6 +147,7 @@ document.addEventListener('click', e => {
   const c = { c: b.dataset.c }; if (b.dataset.v != null) c.v = b.dataset.v;
   send(c, b.dataset.l || b.textContent.trim());
 });
+$('#bRet').onclick = () => { const b = $('#bRet'); if (b.dataset.id) send({ c: 'retire', v: b.dataset.id }, '🗑️ Tirada'); };
 $('#bAll').onclick = () => send({ c: 'start' }, '⚡ Ligar Tudo');
 $('#bPause').onclick = () => send({ c: 'pause' }, S && S.paused ? '▶ Retomar' : '⏸ Pausa');
 const vol = $('#ambVol'); let vt;
@@ -150,6 +166,21 @@ function render(s) {
   $('#bPause').textContent = s.paused ? '▶ Retomar' : '⏸ Pausa'; $('#bPause').classList.toggle('on', !!s.paused);
   $('#djCard').style.display = s.dj ? '' : 'none';
   if (s.dj) { $('#djSt').textContent = s.dj.st || ''; deck($('#dA'), s.dj.decks[0]); deck($('#dB'), s.dj.decks[1]); $('#djNext').textContent = s.dj.next || ''; }
+  const nw = s.now && s.now.id ? s.now : null; // V3·v13.1: tirar da lista / estilo da música que está a tocar
+  $('#nowBox').hidden = !nw;
+  if (nw) {
+    $('#nowM').textContent = `${nw.amb ? '🍽️ ambiente · ' : '📁 da pasta · '}${nw.pos} / ${nw.dur}${nw.sty ? ' · estilo ' + ({ calmo: '🌊 Calmo', rock: '🎸 Rock', festa: '🎉 Festa', misto: '🔀 Misto' }[nw.sty] || nw.sty) + (nw.man ? '' : ' (auto)') : ''}`;
+    $('#bRet').dataset.id = nw.id; $('#bRet').dataset.t = nw.t;
+    const key = nw.id + nw.sty + nw.man; if ($('#nowSty').dataset.k !== key) { $('#nowSty').dataset.k = key;
+      $('#nowSty').innerHTML = nw.sty ? [['calmo', '🌊 Calmo'], ['rock', '🎸 Rock'], ['festa', '🎉 Festa'], ['misto', '🔀 Misto']].map(([k, l]) => `<button class="${k === nw.sty ? 'on' : ''}" data-c="style" data-v="${esc(nw.id + '|' + (k === nw.sty && nw.man ? '' : k))}" data-l="${esc(k === nw.sty && nw.man ? 'Estilo automático' : l)}">${l}</button>`).join('') : ''; }
+  }
+  const ret = s.now && s.now.ret; $('#unretBox').hidden = !ret; if (ret) $('#bUnret').textContent = '↩ Repor "' + ret + '"';
+  const pl = s.plan; $('#plCard').style.display = pl ? '' : 'none';
+  if (pl) {
+    $('#plSt').textContent = pl.on ? '' : 'parado'; $('#plBar').style.width = (pl.pct || 0) + '%';
+    $('#plPh').innerHTML = (pl.on ? `<div class="hint" style="color:var(--cy)">${esc(pl.st)}</div>` : '') + pl.ph.map((p, i) => `<div class="ph${i === pl.i ? ' cur' : pl.on && i < pl.i ? ' done' : ''}"><span>${i + 1}. ${esc(p.n)}</span><span>${p.m ? p.m + ' min' : 'até ao fim'}</span></div>`).join('');
+    $('#bPlGo').textContent = pl.on ? '↺ Recomeçar' : '▶ Começar'; $('#plCounts').textContent = (pl.auto ? 'Começa sozinho a seguir à 🎉 Abertura de pista. ' : '') + (pl.counts || '');
+  }
   $('#moods').innerHTML = (s.moods || []).map(([k, l]) => `<button class="${k === s.mood ? 'on' : ''}" data-c="mood" data-v="${esc(k)}" data-l="${esc(l)}">${esc(l)}</button>`).join('');
   const q = s.qr || { pend: [], wait: [] };
   $('#pendN').textContent = q.pend.length || ''; $('#waitN').textContent = q.wait.length || '';
@@ -174,7 +205,12 @@ async function tick() {
     $('#dot').className = 'dot ' + (j.age < (GS || API ? 15000 : 5000) ? 'ok' : 'warn');
     $('#dot').title = j.age < 15000 ? 'ligado' : 'a app não responde há ' + Math.round(j.age / 1000) + ' s';
     render(j.s || {});
-  } catch (e) { fails++; $('#dot').className = 'dot ' + (fails > 2 ? 'bad' : 'warn'); if (fails === 3) toast('⚠️ Sem ligação à app'); }
+  } catch (e) {
+    fails++; $('#dot').className = 'dot ' + (fails > 2 ? 'bad' : 'warn');
+    const hosted = !GS && !API && !/^\/(remote|api)/.test(location.pathname) && location.port !== '8001';
+    const why = hosted ? 'abre esta página pelo QR da app (falta o link do script)' : /Chave|inválida|action/i.test(e.message) ? 'o script ainda não tem o Code.gs v12.4 (Nova versão)' : e.message;
+    $('#npT').textContent = '⚠️ Sem ligação à app'; $('#npA').textContent = why; if (fails === 3) toast('⚠️ ' + why);
+  }
 }
 tick(); setInterval(tick, GS || API ? 2500 : 1000);
 </script>
