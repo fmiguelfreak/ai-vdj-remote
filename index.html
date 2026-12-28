@@ -65,7 +65,7 @@ nav button .n{position:absolute;top:6px;right:22%;background:var(--mg);color:#ff
     <div class="card np"><h2>A tocar <small id="live"></small></h2><div class="t" id="npT">—</div><div class="a" id="npA"></div><div class="w" id="npW"></div>
       <div id="nowBox" hidden style="margin-top:10px">
         <div class="hint" id="nowM"></div>
-        <div class="row" style="margin-top:8px"><button class="small" id="bRet" style="background:#5a1420;border-color:#c0392b">🗑️ Tirar da lista</button><button class="small ghost" data-c="skip" data-l="⏭ A passar">⏭ Passar</button></div>
+        <div class="row" style="margin-top:8px"><button class="small" id="bRet" style="background:#5a1420;border-color:#c0392b">🗑️ Tirar da lista</button><button class="small ghost" data-c="skip" data-l="⏭ A passar">⏭ Passar</button><button class="small ghost" id="bIntro" data-c="intro">🎬 Tocar intro</button></div>
         <div class="row sty" id="nowSty" style="margin-top:8px"></div>
       </div>
       <div class="row" id="unretBox" hidden style="margin-top:8px"><button class="small ghost" data-c="unretire" id="bUnret">↩ Repor</button></div>
@@ -169,8 +169,9 @@ function render(s) {
   const nw = s.now && s.now.id ? s.now : null; // V3·v13.1: tirar da lista / estilo da música que está a tocar
   $('#nowBox').hidden = !nw;
   if (nw) {
-    $('#nowM').textContent = `${nw.amb ? '🍽️ ambiente · ' : '📁 da pasta · '}${nw.pos} / ${nw.dur}${nw.sty ? ' · estilo ' + ({ calmo: '🌊 Calmo', rock: '🎸 Rock', festa: '🎉 Festa', misto: '🔀 Misto' }[nw.sty] || nw.sty) + (nw.man ? '' : ' (auto)') : ''}`;
+    $('#nowM').textContent = `${nw.amb ? '🍽️ ambiente · ' : '📁 da pasta · '}${nw.pos} / ${nw.dur}${nw.sty ? ' · estilo ' + ({ calmo: '🌊 Calmo', rock: '🎸 Rock', festa: '🎉 Festa', misto: '🔀 Misto' }[nw.sty] || nw.sty) + (nw.man ? '' : ' (auto)') : ''}${nw.key ? ' · tom ' + nw.key : ''}`;
     $('#bRet').dataset.id = nw.id; $('#bRet').dataset.t = nw.t;
+    const bi = $('#bIntro'); bi.dataset.v = nw.id; bi.classList.toggle('on', !!nw.intro); bi.textContent = nw.intro ? '🎬 Intro: sempre' : '🎬 Tocar intro'; bi.dataset.l = nw.intro ? '🎬 Intro volta a ser saltada' : '🎬 Toca a intro';
     const key = nw.id + nw.sty + nw.man; if ($('#nowSty').dataset.k !== key) { $('#nowSty').dataset.k = key;
       $('#nowSty').innerHTML = nw.sty ? [['calmo', '🌊 Calmo'], ['rock', '🎸 Rock'], ['festa', '🎉 Festa'], ['misto', '🔀 Misto']].map(([k, l]) => `<button class="${k === nw.sty ? 'on' : ''}" data-c="style" data-v="${esc(nw.id + '|' + (k === nw.sty && nw.man ? '' : k))}" data-l="${esc(k === nw.sty && nw.man ? 'Estilo automático' : l)}">${l}</button>`).join('') : ''; }
   }
