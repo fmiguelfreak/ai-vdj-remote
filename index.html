@@ -43,7 +43,7 @@ button[disabled]{opacity:.45}
 .hint{color:var(--mu);font-size:13px}
 .item{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .item .t{font-weight:800}.item .a{color:var(--mu);font-size:13px}
-.ph{display:flex;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:14px}.ph.cur{border-color:var(--cy);color:var(--cy);font-weight:800}.ph.done{opacity:.45}
+.ph{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:14px}.ph.cur{border-color:var(--cy);color:var(--cy);font-weight:800}.ph.done{opacity:.45}
 .sty button{flex:1;min-width:0;padding:8px 4px;font-size:13px}
 .tag{display:inline-block;font-size:11px;border:1px solid var(--mg);color:var(--mg);border-radius:999px;padding:1px 7px;margin-right:4px}
 input[type=range]{width:100%;accent-color:var(--cy);height:36px}
@@ -175,10 +175,11 @@ function render(s) {
       $('#nowSty').innerHTML = nw.sty ? [['calmo', '🌊 Calmo'], ['rock', '🎸 Rock'], ['festa', '🎉 Festa'], ['misto', '🔀 Misto']].map(([k, l]) => `<button class="${k === nw.sty ? 'on' : ''}" data-c="style" data-v="${esc(nw.id + '|' + (k === nw.sty && nw.man ? '' : k))}" data-l="${esc(k === nw.sty && nw.man ? 'Estilo automático' : l)}">${l}</button>`).join('') : ''; }
   }
   const ret = s.now && s.now.ret; $('#unretBox').hidden = !ret; if (ret) $('#bUnret').textContent = '↩ Repor "' + ret + '"';
-  const pl = s.plan; $('#plCard').style.display = pl ? '' : 'none';
+  const pl = s.plan; $('#plCard').style.display = '';
+  if (!pl) { $('#plSt').textContent = ''; $('#plPh').innerHTML = `<div class="hint">⚠️ A app no computador é antiga (${esc(s.v || '?')}). Instala a v13.2 ou mais recente para ver o plano e os estilos aqui.</div>`; $('#plCounts').textContent = ''; }
   if (pl) {
     $('#plSt').textContent = pl.on ? '' : 'parado'; $('#plBar').style.width = (pl.pct || 0) + '%';
-    $('#plPh').innerHTML = (pl.on ? `<div class="hint" style="color:var(--cy)">${esc(pl.st)}</div>` : '') + pl.ph.map((p, i) => `<div class="ph${i === pl.i ? ' cur' : pl.on && i < pl.i ? ' done' : ''}"><span>${i + 1}. ${esc(p.n)}</span><span>${p.m ? p.m + ' min' : 'até ao fim'}</span></div>`).join('');
+    $('#plPh').innerHTML = (pl.on ? `<div class="hint" style="color:var(--cy)">${esc(pl.st)}</div>` : '') + pl.ph.map((p, i) => `<div class="ph${i === pl.i ? ' cur' : pl.on && i < pl.i ? ' done' : ''}"><span>${i + 1}. ${esc(p.n)}</span><span>${p.m ? p.m + ' min' : 'até ao fim'} <button class="small ghost${p.r ? ' on' : ''}" style="min-height:30px;padding:2px 8px" data-c="plReq" data-v="${i}" data-l="${p.r ? '🚫 Sem pedidos' : '📲 Com pedidos'}">${p.r ? '📲' : '🚫📲'}</button></span></div>`).join('');
     $('#bPlGo').textContent = pl.on ? '↺ Recomeçar' : '▶ Começar'; $('#plCounts').textContent = (pl.auto ? 'Começa sozinho a seguir à 🎉 Abertura de pista. ' : '') + (pl.counts || '');
   }
   $('#moods').innerHTML = (s.moods || []).map(([k, l]) => `<button class="${k === s.mood ? 'on' : ''}" data-c="mood" data-v="${esc(k)}" data-l="${esc(l)}">${esc(l)}</button>`).join('');
